@@ -19,16 +19,18 @@ function EmailDocument({ content }) {
   </div>;
 }
 
-function TableDocument({ content }) {
+function TableDocument({ content, renderCell, tableActions }) {
   return <div className="exam-table-document">
     {content.title && <h4>{content.title}</h4>}
     <div className="exam-table-scroll" role="region" aria-label={content.title || "Bảng tài liệu"} tabIndex={0}>
       <table><thead><tr>{content.headers.map((header, index) =>
-        <th key={index} scope="col">{header}</th>)}</tr></thead>
+        <th key={index} scope="col">{renderCell ? renderCell("header", index, -1, header) : header}</th>)}</tr></thead>
         <tbody>{content.rows.map((row, rowIndex) => <tr key={rowIndex}>
-          {row.map((cell, cellIndex) => <td key={cellIndex}>{cell}</td>)}
+          {row.map((cell, cellIndex) => <td key={cellIndex}>{renderCell ?
+            renderCell("cell", cellIndex, rowIndex, cell) : cell}</td>)}
         </tr>)}</tbody></table>
     </div>
+    {tableActions}
   </div>;
 }
 
@@ -63,22 +65,30 @@ function LayoutDocument({ type, content }) {
   </div>;
 }
 
-function BlockDocument({ type, content, token, ImageComponent }) {
+function BlockDocument({ type, content, token, ImageComponent, renderField, renderBlockActions,
+  renderImageActions, renderTableActions }) {
+  const field = (block, index, name, value, extra = {}) => renderField ?
+    renderField({ block, index, name, value, ...extra }) : value;
   return <div className={`exam-layout-document exam-layout-${type.toLowerCase()} exam-block-document`}>
     {content.blocks.map((block, index) => <div className={`exam-block exam-block-${block.kind.toLowerCase()}`} key={block.id}>
-      {block.kind === "HEADING" && <h4 className="exam-preserve-lines">{block.text}</h4>}
-      {block.kind === "PARAGRAPH" && <p className="exam-preserve-lines">{block.text}</p>}
-      {block.kind === "BULLET" && <ul><li className="exam-preserve-lines">{block.text}</li></ul>}
+      {block.kind === "HEADING" && <h4 className="exam-preserve-lines">{field(block, index, "text", block.text)}</h4>}
+      {block.kind === "PARAGRAPH" && <p className="exam-preserve-lines">{field(block, index, "text", block.text)}</p>}
+      {block.kind === "BULLET" && <ul><li className="exam-preserve-lines">{field(block, index, "text", block.text)}</li></ul>}
       {block.kind === "NUMBERED" && <ol start={content.blocks.slice(0, index).filter(item =>
-        item.kind === "NUMBERED").length + 1}><li className="exam-preserve-lines">{block.text}</li></ol>}
-      {block.kind === "META" && <dl className="exam-layout-meta"><div><dt>{block.label}</dt><dd className="exam-preserve-lines">{block.value}</dd></div></dl>}
-      {block.kind === "TABLE" && <TableDocument content={block} />}
+        item.kind === "NUMBERED").length + 1}><li className="exam-preserve-lines">{field(block, index, "text", block.text)}</li></ol>}
+      {block.kind === "META" && <dl className="exam-layout-meta"><div><dt>{field(block, index, "label", block.label)}</dt>
+        <dd className="exam-preserve-lines">{field(block, index, "value", block.value)}</dd></div></dl>}
+      {block.kind === "TABLE" && <TableDocument content={block} renderCell={renderField ?
+        (kind, column, row, value) => field(block, index, kind, value, { column, row }) : undefined}
+        tableActions={renderTableActions?.(block, index)} />}
       {block.kind === "IMAGE" && <div className="exam-block-image" style={{ width: `${block.width || 100}%`,
         marginLeft: block.align === "right" ? "auto" : block.align === "center" ? "auto" : 0,
         marginRight: block.align === "left" ? "auto" : block.align === "center" ? "auto" : 0 }}>
         <ImageDocument document={{ imageUrl: block.imageUrl }} token={token}
-          ImageComponent={ImageComponent} />{block.caption && <p className="exam-block-caption">{block.caption}</p>}</div>}
+          ImageComponent={ImageComponent} />{renderImageActions?.(block, index)}
+        {(block.caption || renderField) && <p className="exam-block-caption">{field(block, index, "caption", block.caption)}</p>}</div>}
       {block.kind === "SEPARATOR" && <hr />}
+      {renderBlockActions?.(block, index)}
     </div>)}
   </div>;
 }
@@ -108,7 +118,8 @@ function ImageDocument({ document, token, ImageComponent }) {
   </>;
 }
 
-export default function DocumentRenderer({ document, token, ImageComponent = PrivateImage, heading }) {
+export default function DocumentRenderer({ document, token, ImageComponent = PrivateImage, heading,
+  renderField, renderBlockActions, renderImageActions, renderTableActions }) {
   const { type, content } = document ?? {};
   const structured = content && typeof content === "object" && !Array.isArray(content);
   const blocks = structured && content.version === 2 && Array.isArray(content.blocks);
@@ -123,7 +134,9 @@ export default function DocumentRenderer({ document, token, ImageComponent = Pri
   return <article className="exam-document">
     <h3>{heading || `Tài liệu ${document?.order}`}</h3>
     {!valid ? unavailable : <>
-      {blocks && <BlockDocument type={type} content={content} token={token} ImageComponent={ImageComponent} />}
+      {blocks && <BlockDocument type={type} content={content} token={token} ImageComponent={ImageComponent}
+        renderField={renderField} renderBlockActions={renderBlockActions}
+        renderImageActions={renderImageActions} renderTableActions={renderTableActions} />}
       {!blocks && type === "TEXT" && <TextDocument content={content} />}
       {!blocks && type === "EMAIL" && <EmailDocument content={content} />}
       {!blocks && type === "TABLE" && <TableDocument content={content} />}

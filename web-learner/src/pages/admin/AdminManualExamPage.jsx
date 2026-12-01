@@ -5,6 +5,8 @@ import { apiRequest } from "../../services/api";
 import ExamQuestionForm from "./ExamQuestionForm";
 import ExamQuestionEdit from "./ExamQuestionEdit";
 import ExamGroupEdit from "./ExamGroupEdit";
+import PartSevenStudio from "./PartSevenStudio";
+import PartSevenReadOnlySolution from "./PartSevenReadOnlySolution";
 import QuestionContentPreview from "./QuestionContentPreview";
 import "../../styles/admin-exams.css";
 import "../../styles/admin-question-demo.css";
@@ -101,18 +103,24 @@ export default function AdminManualExamPage() {
     <nav className="exam-breadcrumb" aria-label="Đường dẫn"><Link to="/admin/content/exams">Quản lý đề thi</Link><span>› {name || "Đề đang soạn"} › Part {part} › Chi tiết</span></nav>
     <div className="admin-page-header"><div><h1>Chi tiết {detail.groupId ? `nhóm ${detail.groupId}` : `câu ${detail.questionIds[0]}`}</h1>
       <p>Part {part} · {detail.questions.length} câu · Hiển thị ngữ liệu, đáp án đúng và giải thích.</p></div>
-      {!editingId && !groupEditing && <button type="button" className="admin-button admin-button-secondary" onClick={() => setDetail(null)}>← Quay lại Part</button>}</div>
+      {!editingId && !groupEditing && !(part === 7 && detail.groupId && draft?.status === "CHUA_XUAT_BAN") &&
+        <button type="button" className="admin-button admin-button-secondary" onClick={() => setDetail(null)}>← Quay lại Part</button>}</div>
     {error && <p role="alert" className="exam-alert exam-alert-error">{error}</p>}
     {notice && <p role="status" className="exam-alert exam-alert-success">{notice}</p>}
-    <section className="admin-panel question-detail">
-      {editingId && part !== 7 ? <ExamQuestionEdit inline id={editingId} token={token} onClose={nextId => setEditingId(nextId || null)}
+    <section className={part === 7 ? "part7-manual-detail" : "admin-panel question-detail"}>
+      {part === 7 && detail.groupId ? draft?.status === "CHUA_XUAT_BAN" ?
+        <PartSevenStudio key={detail.groupId} unit={detail} token={token} bank="DE_THI" inline
+          onClose={() => setDetail(null)} onSaved={() => { setDetail(null); setRevision(value => value + 1);
+            setNotice("Đã lưu nhóm Part 7 vào đề đang soạn."); }} /> :
+        <PartSevenReadOnlySolution unit={detail} token={token} /> :
+      editingId && part !== 7 ? <ExamQuestionEdit inline id={editingId} token={token} onClose={nextId => setEditingId(nextId || null)}
         onSaved={() => { setEditingId(null); setDetail(null); setRevision(value => value + 1);
           setNotice("Đã lưu câu nguồn và cập nhật đề đang soạn."); }} /> :
       groupEditing ? <ExamGroupEdit unit={detail} token={token} onCancel={() => setGroupEditing(false)}
         onSaved={() => { setGroupEditing(false); setDetail(null); setRevision(value => value + 1);
           setNotice("Đã lưu ngữ liệu chung."); }} /> : <>
         <div className="exam-editor-header"><h2>Nội dung câu hỏi</h2>
-          {draft?.status === "CHUA_XUAT_BAN" && detail.groupId && <button type="button" onClick={() => setGroupEditing(true)}>{part === 7 ? "Mở Visual Document Studio" : "Sửa ngữ liệu chung"}</button>}</div>
+          {draft?.status === "CHUA_XUAT_BAN" && detail.groupId && <button type="button" onClick={() => setGroupEditing(true)}>Sửa ngữ liệu chung</button>}</div>
         <QuestionContentPreview unit={detail} token={token} onEditQuestion={draft?.status === "CHUA_XUAT_BAN" ?
           id => part === 7 ? setGroupEditing(true) : setEditingId(id) : undefined} />
       </>}

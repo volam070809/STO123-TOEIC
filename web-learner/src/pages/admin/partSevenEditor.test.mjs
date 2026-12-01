@@ -9,6 +9,8 @@ test.after(async () => { await vite.close(); });
 const { default: ExamQuestionForm } = await vite.ssrLoadModule("/src/pages/admin/ExamQuestionForm.jsx");
 const { default: ExamGroupEdit } = await vite.ssrLoadModule("/src/pages/admin/ExamGroupEdit.jsx");
 const { default: ExamContent } = await vite.ssrLoadModule("/src/pages/exam/ExamContent.jsx");
+const { default: PartSevenStudio } = await vite.ssrLoadModule("/src/pages/admin/PartSevenStudio.jsx");
+const { default: PartSevenReadOnlySolution } = await vite.ssrLoadModule("/src/pages/admin/PartSevenReadOnlySolution.jsx");
 const { default: DocumentRenderer } = await vite.ssrLoadModule("/src/pages/exam/DocumentRenderer.jsx");
 const { default: PartSevenTranslationView } = await vite.ssrLoadModule("/src/pages/exam/PartSevenTranslationView.jsx");
 const { default: QuestionContentPreview } = await vite.ssrLoadModule("/src/pages/admin/QuestionContentPreview.jsx");
@@ -31,14 +33,16 @@ test("admin preview uses one document column until a Vietnamese translation exis
   assert.match(translated, /Vietnamese passage/);
 });
 
-test("creation opens visual studio with 25 unique templates and three steps", () => {
+test("creation opens one editable solution with 25 templates and no studio tabs", () => {
   const html = render(ExamQuestionForm, { token: "invalid", fixedBank: "DE_THI", initialPart: 7,
     onClose() {}, onSaved() {} });
   assert.equal(studioTemplates.length, 25);
   assert.equal(new Set(studioTemplates.map(item => item.type)).size, 25);
-  for (const label of ["Visual Document Studio", "01 Tài liệu", "02 Câu hỏi",
-    "03 Xem như học viên", "Tiếng Việt", "Thêm nội dung", "Thêm tài liệu",
-    "Thêm câu hỏi", "Bản nháp tự lưu"]) assert.ok(html.includes(label), label);
+  for (const label of ["Soạn và xem lời giải TOEIC Part 7", "Ngữ liệu", "Câu hỏi và lời giải",
+    "Bản dịch tiếng Việt", "Thêm nội dung vào tài liệu", "Thêm tài liệu",
+    "Thêm câu hỏi", "Hoàn tác", "Làm lại", "Lưu nhóm"])
+    assert.ok(html.includes(label), label);
+  assert.doesNotMatch(html, /Visual Document Studio|part7-studio-tabs|part7-studio-sidebar/);
 });
 
 test("legacy table with image becomes editable blocks without losing data", () => {
@@ -128,4 +132,74 @@ test("review displays version 2 Vietnamese translation", () => {
   const html = render(PartSevenTranslationView, { translation: value,
     documents: [{ order: 1, type: "ARTICLE", content: source }] });
   assert.match(html, /Tin tức/);
+});
+
+test("all 25 document templates open in the same editable solution layout", () => {
+  const questions = [1, 2].map(id => ({ id, text: `Question ${id}?`, a: "A", b: "B",
+    c: "C", d: "D", correct: "A", difficulty: 2, explanation: "Because." }));
+  for (const template of studioTemplates) {
+    const doc = newStudioDocument(template.type);
+    const html = render(PartSevenStudio, { token: "invalid", bank: "DE_THI", onClose() {},
+      onSaved() {}, unit: { part: 7, groupId: 31, resource: { text: "" },
+        documents: [serializeStudioDocument(doc)], questions } });
+    assert.match(html, /part7-editor-content/);
+    assert.match(html, /part7-editable-document/);
+    assert.ok(html.includes(template.label), template.type);
+  }
+});
+
+test("three ordered documents and five questions share one editable review", () => {
+  const documents = ["EMAIL", "TABLE", "IMAGE"].map(type => newStudioDocument(type));
+  const questions = Array.from({ length: 5 }, (_, index) => ({ id: index + 1,
+    text: `Question ${index + 1}?`, a: "A", b: "B", c: "C", d: "D", correct: "A",
+    difficulty: 2, explanation: "Because." }));
+  const html = render(PartSevenStudio, { token: "invalid", onClose() {}, onSaved() {},
+    unit: { part: 7, bank: "DE_THI", groupId: 31, resource: {},
+      documents: documents.map(serializeStudioDocument), questions } });
+  assert.equal((html.match(/class="part7-editable-document"/g) || []).length, 3);
+  assert.equal((html.match(/class="exam-question part7-solution-question"/g) || []).length, 5);
+  assert.ok(html.indexOf("Tài liệu 1") < html.indexOf("Tài liệu 2"));
+  assert.ok(html.indexOf("Tài liệu 2") < html.indexOf("Tài liệu 3"));
+});
+
+test("admin source review shows saved answers and translation without editing controls", () => {
+  const source = newStudioDocument("EMAIL");
+  source.blocks.at(-1).text = "Original message";
+  const translated = parseStudioTranslation(null, [source]);
+  translated.documents[0].blocks.at(-1).text = "Bản dịch thông điệp";
+  const html = render(PartSevenReadOnlySolution, { token: "invalid", unit: {
+    part: 7, bank: "DE_THI", groupId: 31, resource: {
+      translation: serializeStudioTranslation(translated, [source]) },
+    documents: [serializeStudioDocument(source)], questions: [{ id: 1, text: "When?",
+      a: "Today", b: "Tomorrow", c: "Monday", d: "Friday", correct: "B",
+      explanation: "The email says tomorrow." }] } });
+  assert.match(html, /Original message/);
+  assert.match(html, /Bản dịch thông điệp/);
+  assert.match(html, /Đáp án đúng/);
+  assert.doesNotMatch(html, /part7-inline-field|Bạn chọn/);
+});
+
+test("admin read-only review decodes version 2 TEXT and IMAGE documents", () => {
+  const text = newStudioDocument("TEXT");
+  text.blocks[0].text = "Plain passage";
+  const image = newStudioDocument("IMAGE");
+  image.blocks[0].path = "part7/photo.png";
+  const html = render(PartSevenReadOnlySolution, { token: "invalid", unit: {
+    part: 7, groupId: 31, resource: {},
+    documents: [serializeStudioDocument(text), serializeStudioDocument(image)], questions: [] } });
+  assert.match(html, /Plain passage/);
+  assert.match(html, /exam-block-image/);
+  assert.match(html, /Phóng to hình tài liệu/);
+  assert.doesNotMatch(html, /Không thể hiển thị/);
+});
+
+test("active Part 7 attempt does not reveal correct answer or explanation", () => {
+  const group = { part: 7, groupId: 31, documents: [{ order: 1, type: "TEXT", content: "Message" }],
+    questions: [{ attemptQuestionId: 9, part: 7, order: 1, text: "When?", a: "Today",
+      b: "Tomorrow", c: "Monday", d: "Friday", correctOption: "B",
+      explanation: "The email says tomorrow." }] };
+  const html = render(ExamContent, { token: "invalid", attemptId: 1, group,
+    onFlag() {}, onAnswer() {} });
+  assert.match(html, /When\?/);
+  assert.doesNotMatch(html, /The email says tomorrow|Đáp án đúng|review-correct-option/);
 });

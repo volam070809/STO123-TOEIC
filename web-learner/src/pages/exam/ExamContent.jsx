@@ -2,6 +2,7 @@ import { useState } from "react";
 import { PrivateImage, PrivateAudio } from "./ExamMedia";
 import DocumentRenderer from "./DocumentRenderer";
 import PartSevenTranslationView from "./PartSevenTranslationView";
+import PartSevenSolutionQuestion from "./PartSevenSolutionQuestion";
 import PlacementIcon from "./PlacementIcon";
 
 function materialLayout(group, imageSize) {
@@ -97,8 +98,10 @@ export default function ExamContent({ group, independentQuestion, attemptId, tok
       {group.hasAudio && !partOne && <PrivateAudio key={base} endpoint={base + "/audio"} token={token} mode={review ? "REVIEW" : mode} />}
       </div>
     </div>}
-    <div className="exam-group-questions">{questions.map(question => <Question key={question.attemptQuestionId} question={question} review={review}
-      onAnswer={onAnswer} onFlag={onFlag} onRetry={onRetry} saveState={saveStates[question.attemptQuestionId]}
-      submissionPending={submissionPending} mode={mode} />)}</div>
+    <div className="exam-group-questions">{questions.map(question => review && group?.part === 7 ?
+      <PartSevenSolutionQuestion key={question.attemptQuestionId} question={question} number={question.order} /> :
+      <Question key={question.attemptQuestionId} question={question} review={review}
+        onAnswer={onAnswer} onFlag={onFlag} onRetry={onRetry} saveState={saveStates[question.attemptQuestionId]}
+        submissionPending={submissionPending} mode={mode} />)}</div>
   </div>;
 }

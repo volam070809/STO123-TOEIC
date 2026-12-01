@@ -5,6 +5,7 @@ import { apiRequest } from "../../services/api";
 import ExamQuestionForm from "./ExamQuestionForm";
 import ExamQuestionEdit from "./ExamQuestionEdit";
 import ExamGroupEdit from "./ExamGroupEdit";
+import PartSevenStudio from "./PartSevenStudio";
 import QuestionContentPreview from "./QuestionContentPreview";
 import AdminSectionStats from "../../components/admin/AdminSectionStats";
 import "../../styles/admin-exams.css";
@@ -123,8 +124,18 @@ export default function AdminQuestionBankPage({ bank }) {
             <span key={exam.examId}><strong>{exam.name}</strong><small>Mã #{exam.examId} · {exam.current ? "Đang sử dụng" : "Chưa xuất bản"}</small></span>) :
             <span className="question-bank-usage-empty">{bank === "DE_THI" ? "Chưa thuộc đề hiện hành." : "Câu hỏi luyện tập không thuộc đề thi."}</span>}</div>
         </section>
-        <main className="admin-panel question-detail">
-        {editingQuestion ? <ExamQuestionEdit key={editingQuestion} inline id={editingQuestion} token={token}
+        <main className={detail.part === 7 && detail.groupId ? "question-bank-part7-detail" : "admin-panel question-detail"}>
+        {detail.part === 7 && detail.groupId ? <>
+          <PartSevenStudio key={`${detail.groupId}:${revision}`} unit={detail} bank={bank} token={token} inline
+            onClose={() => navigate(base)} onSaved={result => {
+              setNotice("Đã lưu nhóm nguồn và cập nhật đề hiện hành. Lượt thi đã bắt đầu giữ phiên bản cũ.");
+              if (result.questionIds?.length && !result.questionIds.includes(Number(questionId)))
+                navigate(`${base}/detail/${result.questionIds[0]}`);
+              else reload();
+            }} />
+          <button type="button" className="admin-button admin-button-danger part7-source-delete"
+            disabled={pending} onClick={deleteSource}>Xóa nhóm nguồn</button>
+        </> : editingQuestion ? <ExamQuestionEdit key={editingQuestion} inline id={editingQuestion} token={token}
           onClose={nextId => setEditingQuestion(nextId || null)}
           onSaved={() => { setEditingQuestion(null); setNotice("Đã lưu câu nguồn và cập nhật đề hiện hành liên quan. Lượt thi đã bắt đầu giữ nguyên nội dung cũ."); reload(); }} /> :
           groupEditing ? <ExamGroupEdit unit={detail} token={token} onCancel={() => setGroupEditing(false)}
