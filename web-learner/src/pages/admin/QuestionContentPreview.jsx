@@ -56,18 +56,21 @@ export default function QuestionContentPreview({ unit, token, onEditQuestion }) 
       <Media path={unit.resource.audio} bank={unit.bank || "DE_THI"} token={token} audio />
       <Media path={unit.resource.image} bank={unit.bank || "DE_THI"} token={token} />
     </section>}
-    {unit.documents?.map((doc, index) => <div className="exam-document-pair" key={index}><div className="exam-document-original">
+    {unit.documents?.map((doc, index) => {
+      const translated = !isStudio && hasTranslatedContent(part7Translation?.documents[index], fromDocument(doc));
+      return <div className={translated ? "exam-document-pair has-translation" : "exam-document-pair"} key={index}>
+      <div className="exam-document-original">
       {isStudio && isStudioDocument(doc.content) ? <DocumentRenderer document={{ type: doc.type,
         order: index + 1, content: studioContent(doc.content) }} token={token}
         ImageComponent={({ endpoint }) => <Media path={endpoint} bank={unit.bank || "DE_THI"} token={token} />}
         heading={`Tài liệu ${index + 1} · Bản gốc`} /> :
         <DocumentPreview doc={doc} index={index} title={`Tài liệu ${index + 1} · Bản gốc`} />}
       {doc.image && <Media path={doc.image} bank={unit.bank || "DE_THI"} token={token} />}</div>
-      {!isStudio && hasTranslatedContent(part7Translation?.documents[index], fromDocument(doc)) && <DocumentPreview index={index}
+      {translated && <DocumentPreview index={index}
         doc={{ type: doc.type, content: typeof part7Translation.documents[index].content === "string" ?
           part7Translation.documents[index].content : JSON.stringify(part7Translation.documents[index].content) }}
         title={`Tài liệu ${index + 1} · Bản dịch tiếng Việt`} translation />}
-    </div>)}
+    </div>; })}
     {isStudio && <PartSevenTranslationView translation={unit.resource?.translation}
       documents={unit.documents.map(doc => ({ type: doc.type,
         content: isStudioDocument(doc.content) ? JSON.parse(doc.content) : doc.content }))}

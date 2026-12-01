@@ -16,7 +16,7 @@ export default function AdminContentDashboardPage() {
   return <div className="admin-page"><div className="admin-page-header"><div><h1>Tổng quan nội dung</h1>
     <p>Chọn khóa học hiện có để xây dựng chương trình học.</p></div></div>
     {state.loading ? <p role="status">Đang tải…</p> : state.error ? <p role="alert">{state.error}</p> : <>
-      <div className="admin-stat-grid">{[
+      <div className="admin-stat-grid content-summary-stats">{[
         ["Khóa học", state.data.courses], ["Unit", state.data.units], ["Lesson", state.data.lessons],
         ["Bước lộ trình", state.data.steps], ["Bài giảng", state.data.lectures]
       ].map(([label, value]) => <article className="admin-stat" key={label}><span>{label}</span><strong>{value}</strong></article>)}</div>

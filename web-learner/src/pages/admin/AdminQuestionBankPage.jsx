@@ -115,7 +115,15 @@ export default function AdminQuestionBankPage({ bank }) {
       onClose={() => navigate(base)} onSaved={result => navigate(`${base}/detail/${result.questionIds[0]}`,
         { state: { notice: "Đã lưu câu hỏi vào ngân hàng." } })} /> : questionId ? <>
       {pending && <p role="status">Đang tải chi tiết…</p>}
-      {detail && <div className="question-bank-detail-layout"><main className="admin-panel question-detail">
+      {detail && <div className="question-bank-detail-layout">
+        <section className="admin-panel question-bank-usage" aria-label="Đề thi đang sử dụng câu hỏi">
+          <div className="question-bank-usage-heading"><h2>Đang thuộc đề thi</h2>
+            {detail.exams?.some(exam => exam.current) && <span>Thay đổi nguồn sẽ cập nhật đề hiện hành; lượt thi đã bắt đầu giữ phiên bản cũ.</span>}</div>
+          <div className="question-bank-usage-list">{detail.exams?.length ? detail.exams.map(exam =>
+            <span key={exam.examId}><strong>{exam.name}</strong><small>Mã #{exam.examId} · {exam.current ? "Đang sử dụng" : "Chưa xuất bản"}</small></span>) :
+            <span className="question-bank-usage-empty">{bank === "DE_THI" ? "Chưa thuộc đề hiện hành." : "Câu hỏi luyện tập không thuộc đề thi."}</span>}</div>
+        </section>
+        <main className="admin-panel question-detail">
         {editingQuestion ? <ExamQuestionEdit key={editingQuestion} inline id={editingQuestion} token={token}
           onClose={nextId => setEditingQuestion(nextId || null)}
           onSaved={() => { setEditingQuestion(null); setNotice("Đã lưu câu nguồn và cập nhật đề hiện hành liên quan. Lượt thi đã bắt đầu giữ nguyên nội dung cũ."); reload(); }} /> :
@@ -124,29 +132,39 @@ export default function AdminQuestionBankPage({ bank }) {
               if (result.questionIds?.length && !result.questionIds.includes(Number(questionId)))
                 navigate(`${base}/detail/${result.questionIds[0]}`);
               else reload(); }} /> : <>
-            <div className="exam-editor-header"><div><h2>Nội dung {detail.groupId ? "nhóm câu" : "câu hỏi"}</h2><p>Đáp án đúng và giải thích được hiển thị bên dưới.</p></div>
-              {detail.groupId && <button type="button" className="admin-button admin-button-secondary" onClick={() => setGroupEditing(true)}>{detail.part === 7 ? "Mở Visual Document Studio" : "Sửa ngữ liệu chung"}</button>}</div>
+            <div className="exam-editor-header"><div><h2>Nội dung {detail.groupId ? "nhóm câu" : "câu hỏi"}</h2>
+              <p>Ngữ liệu, đáp án và giải thích của {detail.questions.length} câu.</p></div>
+              <div className="question-bank-detail-actions">
+                {detail.groupId && <button type="button" className="admin-button admin-button-secondary"
+                  onClick={() => setGroupEditing(true)}>{detail.part === 7 ? "Sửa nhóm Part 7" : "Sửa ngữ liệu"}</button>}
+                {!detail.groupId && <button type="button" className="admin-button admin-button-secondary"
+                  onClick={() => setEditingQuestion(detail.questions[0].id)}>Sửa câu hỏi</button>}
+                <button type="button" className="admin-button admin-button-danger" disabled={pending}
+                  onClick={deleteSource}>Xóa nguồn</button>
+              </div></div>
+            {detail.groupId && detail.part !== 7 && <nav className="question-bank-question-nav" aria-label="Chọn câu để sửa">
+              <span>Sửa từng câu:</span>{detail.questions.map((question, index) => <button key={question.id}
+                type="button" onClick={() => setEditingQuestion(question.id)}>Câu {index + 1} · #{question.id}</button>)}
+            </nav>}
             <QuestionContentPreview unit={detail} token={token} onEditQuestion={id =>
               detail.part === 7 ? setGroupEditing(true) : setEditingQuestion(id)} />
           </>}
-      </main><aside className="admin-panel question-bank-usage"><h2>Đang thuộc đề thi</h2>
-        {detail.exams?.length ? detail.exams.map(exam => <p key={exam.examId}><strong>{exam.name}</strong><br />#{exam.examId} · {exam.current ? "Đang sử dụng" : "Chưa xuất bản"}</p>) :
-          <p>{bank === "DE_THI" ? "Chưa thuộc đề hiện hành." : "Câu hỏi luyện tập không thuộc đề thi."}</p>}
-        {detail.exams?.some(exam => exam.current) && <p className="exam-edit-impact">Khi lưu, hệ thống cập nhật đề hiện hành liên quan. Lượt thi đã bắt đầu và lịch sử vẫn dùng phiên bản cũ.</p>}
-        <button type="button" className="admin-button admin-button-secondary" disabled={pending || !!editingQuestion || groupEditing}
-          onClick={deleteSource}>Xóa câu hỏi nguồn</button></aside></div>}
+      </main></div>}
     </> : <><nav className="exam-tabs question-bank-tabs" aria-label="Loại câu hỏi"><Link className={bank === "DE_THI" ? "is-active" : ""} to="/admin/content/questions/exams">Câu hỏi đề thi</Link>
       <Link className={bank === "LUYEN_TAP" ? "is-active" : ""} to="/admin/content/questions/practice">Câu hỏi luyện tập</Link></nav>
     <section className="admin-panel question-bank-list">
-      <div className="exam-filter-row"><input aria-label="Tìm câu hỏi" value={search} onChange={event => { setSearch(event.target.value); setPage(1); }} placeholder="Tìm mã câu, mã nhóm, nội dung hoặc đề thi" />
-        <select aria-label="Loại câu hỏi" value={scope} onChange={event => { setScope(event.target.value); setPage(1); }}><option value="all">Tất cả câu hỏi</option><option value="groups">Nhóm câu</option><option value="single">Câu riêng</option></select>
-        <select aria-label="Lọc Part" value={part} onChange={event => { setPart(event.target.value); setPage(1); }}><option value="">Tất cả Part</option>{Array.from({ length: 7 }, (_, i) => <option key={i + 1} value={i + 1}>Part {i + 1}</option>)}</select>
-        <select aria-label="Mức độ đầy đủ" value={completeness} onChange={event => { setCompleteness(event.target.value); setPage(1); }}><option value="all">Tất cả nội dung</option><option value="complete">Đã đủ nội dung</option><option value="incomplete">Thiếu nội dung</option></select></div>
+      <div className="exam-filter-row question-bank-filters"><label><span>Tìm nội dung</span><input value={search}
+        onChange={event => { setSearch(event.target.value); setPage(1); }} placeholder="Mã câu, mã nhóm, nội dung hoặc đề thi" /></label>
+        <label><span>Loại câu hỏi</span><select value={scope} onChange={event => { setScope(event.target.value); setPage(1); }}><option value="all">Tất cả câu hỏi</option><option value="groups">Nhóm câu</option><option value="single">Câu riêng</option></select></label>
+        <label><span>Part</span><select value={part} onChange={event => { setPart(event.target.value); setPage(1); }}><option value="">Tất cả Part</option>{Array.from({ length: 7 }, (_, i) => <option key={i + 1} value={i + 1}>Part {i + 1}</option>)}</select></label>
+        <label><span>Tình trạng</span><select value={completeness} onChange={event => { setCompleteness(event.target.value); setPage(1); }}><option value="all">Tất cả nội dung</option><option value="complete">Đã đủ nội dung</option><option value="incomplete">Thiếu nội dung</option></select></label></div>
       {pending && <p role="status">Đang tải câu hỏi…</p>}
       <div className="question-bank-count">{list.total} nhóm hoặc câu riêng · Nhóm chỉ hiển thị một lần</div>
       <div className="question-bank-table"><div className="question-bank-list-head"><span>Câu hỏi / Nhóm câu</span><span>Đang thuộc đề thi</span><span>Thao tác</span></div>
         {list.items.map(unit => <article className="question-bank-row" key={unit.groupId ? `g${unit.groupId}` : `q${unit.questionIds[0]}`}>
         <div><strong>{unit.isGroup ? `Nhóm ${unit.groupId}` : `Câu ${unit.questionIds[0]}`}</strong> <span className="exam-pill">Part {unit.part}</span> <span className="exam-pill">{unit.questionCount} câu</span>
+          <span className={unit.missingFields?.length ? "question-bank-completeness is-missing" : "question-bank-completeness"}>
+            {unit.missingFields?.length ? "Thiếu nội dung" : "Đã đủ nội dung"}</span>
           <p>{(unit.preview || "Media câu hỏi").slice(0, 160)}</p>
           <small>Mã câu: {unit.questionIds.join(", ")}</small>
           {unit.missingFields?.length > 0 && <p className="question-bank-missing" role="status"><strong>Thiếu nội dung:</strong> {unit.missingFields.join(" · ")}{" "}

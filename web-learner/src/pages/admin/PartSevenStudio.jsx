@@ -318,10 +318,11 @@ export default function PartSevenStudio({ token, bank = "DE_THI", examId = null,
         <button key={key} type="button" aria-current={tab === key ? "step" : undefined} className={tab === key ? "active" : ""}
           onClick={() => setTab(key)}>{label}</button>)}
     </nav>
-    <div className="part7-studio-body"><aside className="part7-studio-sidebar">
-      <strong>Cấu trúc nhóm</strong><small>Chọn mục để chỉnh sửa</small>
+    <div className="part7-studio-body"><nav className="part7-studio-sidebar" aria-label="Cấu trúc nhóm">
+      <strong>Cấu trúc nhóm</strong><small>{state.documents.length} tài liệu · {state.questions.length} câu hỏi</small>
       {state.documents.map((item, index) => <div className="part7-sidebar-row" key={item.id}>
         <button type="button" className={tab === "documents" && selectedDoc === index ? "active" : ""}
+          aria-current={tab === "documents" && selectedDoc === index ? "step" : undefined}
           onClick={() => { setSelectedDoc(index); setSelectedBlock(0); setTab("documents"); }}>
           <span>Tài liệu {index + 1}</span><small>{studioTemplates.find(template => template.type === item.type)?.label}</small></button>
         <div><button type="button" aria-label={`Đưa tài liệu ${index + 1} lên`} disabled={index === 0}
@@ -332,19 +333,20 @@ export default function PartSevenStudio({ token, bank = "DE_THI", examId = null,
             onClick={() => removeDocument(index)}>×</button>
           <button type="button" aria-label={`Nhân bản tài liệu ${index + 1}`} disabled={state.documents.length >= 3}
             onClick={() => duplicateDocument(index)}>⧉</button></div></div>)}
-      <button type="button" disabled={state.documents.length >= 3} onClick={() => {
+      <button type="button" className="part7-sidebar-add" disabled={state.documents.length >= 3} onClick={() => {
         setTab("documents"); setTemplateMode("add"); setShowTemplates(true); }}>＋ Thêm tài liệu</button>
       <hr />{state.questions.map((question, index) => <button type="button" key={index}
         className={tab === "questions" && selectedQuestion === index ? "active" : ""}
+        aria-current={tab === "questions" && selectedQuestion === index ? "step" : undefined}
         onClick={() => { setSelectedQuestion(index); setTab("questions"); }}>
         Câu {index + 1} <small>{question.text?.slice(0, 32) || "Chưa có nội dung"}</small></button>)}
-      <button type="button" disabled={state.questions.length >= 5 || !!unit?.exams?.length}
+      <button type="button" className="part7-sidebar-add" disabled={state.questions.length >= 5 || !!unit?.exams?.length}
         onClick={() => { change({ ...state, questions: [...state.questions, blankQuestion()] });
           setSelectedQuestion(state.questions.length); setTab("questions"); }}>＋ Thêm câu hỏi</button>
       {!!unit?.exams?.length && <small>Nhóm đang thuộc đề: giữ nguyên số câu để bảo toàn cấu trúc đề.</small>}
       <hr /><button type="button" onClick={() => { setMessage("Bản nháp được tự lưu trên trình duyệt này."); }}>Bản nháp tự lưu</button>
       {unit && <button type="button" disabled={busy} onClick={duplicate}>Nhân bản nhóm</button>}
-    </aside>
+    </nav>
     <main className="part7-studio-main">
       {tab === "documents" && doc && <>
         <div className="part7-editor-heading"><div><small>TÀI LIỆU {selectedDoc + 1} / {state.documents.length}</small><h3>{studioTemplates.find(item => item.type === doc.type)?.label}</h3></div>
@@ -483,7 +485,6 @@ export default function PartSevenStudio({ token, bank = "DE_THI", examId = null,
       {onPartChange && <label>Chọn Part <select value={7} onChange={event => switchPart(Number(event.target.value))}>
         {Array.from({ length: 7 }, (_, index) => <option key={index + 1} value={index + 1}>Part {index + 1}</option>)}
       </select></label>}
-      <button type="button" onClick={() => setTab("preview")}>Xem trước</button>
-      <button type="button" className="part7-primary" disabled={busy} onClick={save}>Lưu nhóm Part 7</button></footer>
+    </footer>
   </section>;
 }

@@ -11,10 +11,25 @@ const { default: ExamGroupEdit } = await vite.ssrLoadModule("/src/pages/admin/Ex
 const { default: ExamContent } = await vite.ssrLoadModule("/src/pages/exam/ExamContent.jsx");
 const { default: DocumentRenderer } = await vite.ssrLoadModule("/src/pages/exam/DocumentRenderer.jsx");
 const { default: PartSevenTranslationView } = await vite.ssrLoadModule("/src/pages/exam/PartSevenTranslationView.jsx");
+const { default: QuestionContentPreview } = await vite.ssrLoadModule("/src/pages/admin/QuestionContentPreview.jsx");
 const { studioTemplates, newStudioDocument, importStudioDocument, serializeStudioDocument,
   studioIssues, parseStudioTranslation, serializeStudioTranslation } =
   await vite.ssrLoadModule("/src/pages/admin/partSevenStudioData.js");
 const render = (Component, props) => renderToStaticMarkup(React.createElement(Component, props));
+
+test("admin preview uses one document column until a Vietnamese translation exists", () => {
+  const unit = { part: 7, bank: "DE_THI", groupId: 21,
+    documents: [{ type: "TEXT", content: "Original passage" }], questions: [],
+    resource: { translation: "" } };
+  const original = render(QuestionContentPreview, { unit, token: "test" });
+  assert.match(original, /class="exam-document-pair"/);
+  assert.doesNotMatch(original, /has-translation/);
+  const translated = render(QuestionContentPreview, { unit: { ...unit, resource: { translation:
+    "P7DOCV1:" + JSON.stringify({ version: 1, kind: "PART7_TRANSLATIONS",
+      documents: [{ type: "TEXT", content: "Vietnamese passage" }] }) } }, token: "test" });
+  assert.match(translated, /class="exam-document-pair has-translation"/);
+  assert.match(translated, /Vietnamese passage/);
+});
 
 test("creation opens visual studio with 25 unique templates and three steps", () => {
   const html = render(ExamQuestionForm, { token: "invalid", fixedBank: "DE_THI", initialPart: 7,

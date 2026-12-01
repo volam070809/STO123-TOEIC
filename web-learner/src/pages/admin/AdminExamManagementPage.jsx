@@ -226,6 +226,10 @@ export default function AdminExamManagementPage() {
             <button className="admin-button admin-button-secondary" type="button" disabled={!!busy} onClick={changeStatus}>{exam.status === "OPEN" ? "Đóng đề" : "Mở đề"}</button></div></div>
         {!examReady ? <p className="exam-working" role="status">Đang tải phiên bản đề…</p> : snapshot ? <>
           <div className="exam-version-line"><strong>Nội dung hiện hành</strong><span>{missing.length ? `${missing.length} câu nguồn đã xóa, cần thay trước khi lưu` : "Nguồn hiện còn đủ câu"}</span></div>
+          <section className="admin-panel exam-demo-progress" aria-label="Tiến độ đề"><div className="exam-demo-progress-heading"><h3>Tiến độ đề</h3><strong>{chosenIds.length}<small> / 200 câu</small></strong></div>
+            <div className="exam-manual-progressbar"><span style={{ width: `${Math.min(100, chosenIds.length / 2)}%` }} /></div>
+            <div className="exam-demo-checks">{partTargets.map((target, index) => <div className="exam-manual-check" key={index}><span>Part {index + 1}</span><b>{partCounts[index]}/{target}</b></div>)}</div>
+          </section>
           <div className="exam-demo-workspace"><nav className="admin-panel exam-demo-parts" aria-label="Chọn Part của đề">{partTargets.map((target, index) => <button type="button" key={index}
             className={part === index + 1 ? "is-active" : ""} disabled={!!examEdit || groupEditing} onClick={() => { setPart(index + 1); setDetail(null); }}>
             <span>Part {index + 1}</span><small>{partCounts[index]}/{target}</small></button>)}</nav>
@@ -236,11 +240,7 @@ export default function AdminExamManagementPage() {
               <div><button className="exam-unit-title" type="button" onClick={() => openDetail(snapshotUnit(snapshot, unit), index)}>{unit.groupId ? `Nhóm ${unit.groupId}` : `Câu ${unit.questionIds[0]}`}</button><span>{unit.questionIds.join(", ")} · {unit.questionIds.length} câu{unit.questionIds.some(id => missing.includes(id)) && <em> · Thiếu câu nguồn</em>}</span><p>{unit.preview}</p></div>
               <div className="exam-unit-actions"><button type="button" onClick={() => openDetail(snapshotUnit(snapshot, unit), index)}>Xem chi tiết</button></div>
             </article>)}</div>
-          </section>)}
-          <aside className="admin-panel exam-demo-progress"><h3>Tiến độ đề</h3><strong>{chosenIds.length}<small> / 200 câu</small></strong>
-            <div className="exam-manual-progressbar"><span style={{ width: `${Math.min(100, chosenIds.length / 2)}%` }} /></div>
-            {partTargets.map((target, index) => <div className="exam-manual-check" key={index}><span>Part {index + 1}</span><b>{partCounts[index]}/{target}</b></div>)}
-          </aside></div>
+          </section>)}</div>
           {isComposing && <div className="exam-editor-actions"><button className="admin-button admin-button-secondary" type="button" disabled={!!busy} onClick={() => { setUnits(toUnits(snapshot)); setIsComposing(false); publishKey.current = null; }}>Hủy biên soạn</button>
             <button className="admin-button" type="button" disabled={!!busy || !structureValid} onClick={publish}>{dirty ? "Xuất bản nội dung đã sắp xếp" : "Xuất bản từ câu nguồn hiện tại"}</button></div>}
         </> : <div className="exam-empty"><p>Đề chưa xuất bản · {exam.questionCount}/200 câu.</p>
